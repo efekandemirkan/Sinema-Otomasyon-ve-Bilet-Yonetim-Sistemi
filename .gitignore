@@ -1,0 +1,15 @@
+# .NET build çıktıları
+bin/
+obj/
+out/
+
+# Yerel makineye özel SQL bağlantı ayarları
+appsettings.Local.json
+
+# IDE ve sistem dosyaları
+.vs/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db

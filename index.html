@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sinemasyon — Sinema Otomasyonu & Bilet Yönetim Sistemi</title>
+    <link rel="icon" type="image/svg+xml" href="/images/logo.svg" />
+    <link rel="stylesheet" href="/css/styles.css?v=20261207" />
+</head>
+<body>
+    <!-- ÜST NAVİGASYON -->
+    <header class="navbar">
+        <a href="/" class="brand">
+            <img src="/images/logo.svg" alt="Sinemasyon" width="42" height="42" style="border-radius:11px; box-shadow:0 6px 20px rgba(245,158,11,0.28);" />
+            <div>SİNEMA<span class="accent">SYON</span></div>
+        </a>
+
+        <nav class="nav-links">
+            <button class="nav-btn active" data-view="movies" onclick="App.switchView('movies')">🎞️ Vizyondaki Filmler</button>
+            <button class="nav-btn" data-view="tariffs" onclick="App.switchView('tariffs')">🏷️ Fiyat Tarifeleri & Çarşamba Günü</button>
+            <button class="nav-btn" data-view="tickets" onclick="App.switchView('tickets')">🎟️ Bilet Sorgula / İptal & İade</button>
+        </nav>
+
+        <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+            <span class="db-pill" id="dbStatusBtn" style="cursor:default;">
+                <span class="status-dot" id="dbDot"></span>
+                <span id="dbStatusText">Yükleniyor...</span>
+            </span>
+            <a href="/admin" class="nav-btn admin-pill">⚙️ Admin Paneli</a>
+        </div>
+    </header>
+
+    <!-- VERİTABANI UYARI BANDI (SinemaDB henüz kurulmamışsa otomatik görünür) -->
+    <div id="dbAlertBanner" style="display:none; max-width:1380px; margin:1rem auto 0; padding:0 2rem;">
+        <div class="panel-card" style="border-color:rgba(245,158,11,0.55); background:rgba(245,158,11,0.1); display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:0;">
+            <div>
+                <strong style="color:var(--gold-light); font-size:1rem;">⚠️ SQL Server Veritabanı Hazırlığı Gerekiyor</strong>
+                <p id="dbAlertMessage" style="font-size:0.88rem; color:var(--text-secondary); margin-top:0.2rem;"></p>
+            </div>
+            <div style="display:flex; gap:0.6rem;">
+                <button class="btn btn-primary btn-sm" onclick="App.runSqlScript()">⚡ SinemaDB.sql'i Şimdi Çalıştır & Kur</button>
+                <button class="btn btn-ghost btn-sm" onclick="App.openDbModal()">Bağlantı Ayarları</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="container">
+        <!-- GÖRÜNÜM 1: VİZYONDAKİ FİLMLER & SEANS FİLTRELEME -->
+        <section id="view-movies">
+            <!-- PARİBU TARZI ÖNE ÇIKAN FİLMLER HERO CAROUSEL -->
+            <div class="hero-carousel" id="heroCarousel">
+                <div style="padding:4rem; text-align:center; color:var(--text-secondary);">Öne çıkan filmler yükleniyor...</div>
+            </div>
+
+            <!-- ÇARŞAMBA SİNEMA GÜNÜ KAMPANYA ŞERİDİ -->
+            <div class="wednesday-strip">
+                <div style="display:flex; align-items:center; gap:0.85rem; flex-wrap:wrap;">
+                    <span class="badge badge-emerald" style="font-size:0.78rem; padding:0.32rem 0.7rem;">★ ÇARŞAMBA SİNEMA GÜNÜ</span>
+                    <span style="font-size:0.9rem; color:#e2e8f0;">
+                        Kampanyalı sinemalarda Çarşamba günü <strong>IMAX, 4DX ve VIP dahil</strong> tüm formatlarda herkes için özel indirimli tarife otomatik uygulanır!
+                    </span>
+                </div>
+                <button class="btn btn-emerald btn-sm" onclick="App.filterWednesdaySessions()">
+                    🌟 Çarşamba Seanslarını Göster
+                </button>
+            </div>
+
+            <!-- FİLTRE PANELİ -->
+            <div class="filter-panel" id="filterSection">
+                <div class="filter-grid">
+                    <div class="field-group">
+                        <label>Film, Oyuncu veya Yönetmen Ara</label>
+                        <input type="text" id="searchFilm" class="input" placeholder="Örn: Oppenheimer, Dune, Nuri Bilge..." oninput="App.renderMovies()" />
+                    </div>
+                    <div class="field-group">
+                        <label>Sinema Salonu (SINEMALAR)</label>
+                        <select id="filterSinema" class="select" onchange="App.onFilterChange()">
+                            <option value="">Tüm Sinemalar</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label>Film Türü (TURLER)</label>
+                        <select id="filterTur" class="select" onchange="App.renderMovies()">
+                            <option value="">Tüm Türler</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label>Salon Formatı</label>
+                        <select id="filterFormat" class="select" onchange="App.renderMovies()">
+                            <option value="">Tüm Formatlar</option>
+                            <option value="IMAX">IMAX</option>
+                            <option value="4DX">4DX</option>
+                            <option value="VIP">VIP</option>
+                            <option value="Starium">Starium</option>
+                            <option value="MPX">MPX</option>
+                            <option value="3D">3D</option>
+                            <option value="2D">2D</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-ghost" onclick="App.resetFilters()">Sıfırla</button>
+                </div>
+
+                <div>
+                    <div style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:0.45rem;">
+                        Seans Tarihi Seçimi (★ Yeşil İşaretli Günler Çarşamba Sinema Günüdür)
+                    </div>
+                    <div class="date-strip" id="dateStrip"></div>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h2 id="moviesHeading">Vizyondaki Filmler</h2>
+                <span id="moviesCountBadge" class="badge badge-gold">0 Film</span>
+            </div>
+
+            <div class="movies-grid" id="moviesGrid"></div>
+        </section>
+
+        <!-- GÖRÜNÜM 2: FİYAT TARİFELERİ & ÇARŞAMBA KURALLARI -->
+        <section id="view-tariffs" style="display:none;">
+            <div class="section-header">
+                <div>
+                    <h2>Sinema Bazlı Bilet Fiyatları & Çarşamba Tarifeleri</h2>
+                    <p style="color:var(--text-secondary); font-size:0.9rem;">
+                        <code>BILETFIYATLARI</code> tablosundaki aktif fiyat kuralları. Çarşamba seanslarında <code>GunTipi = 'Carsamba'</code> tarifesi bulunan sinemalarda indirim otomatik devreye girer.
+                    </p>
+                </div>
+                <div style="display:flex; gap:0.65rem; align-items:center;">
+                    <select id="tariffSinemaFilter" class="select" style="width:260px;" onchange="App.renderTariffs()">
+                        <option value="">Tüm Sinemalar</option>
+                    </select>
+                    <a href="/admin#fiyatlar" class="btn btn-primary btn-sm">⚙️ Fiyatları Düzenle</a>
+                </div>
+            </div>
+            <div id="tariffsContainer"></div>
+        </section>
+
+        <!-- GÖRÜNÜM 3: BİLET SORGULA / İPTAL / İADE / SONRADAN ÖDEME -->
+        <section id="view-tickets" style="display:none;">
+            <div class="section-header">
+                <div>
+                    <h2>Bilet Sorgulama, İptal, İade & Rezerve Ödeme İşlemleri</h2>
+                    <p style="color:var(--text-secondary); font-size:0.9rem;">
+                        İptal veya iade edilen biletlerin koltukları <code>UQ_BILETLER_AKTIF_SEANS_KOLTUK</code> filtrelenmiş indeksi sayesinde anında boşa çıkar ve yeniden satılabilir.
+                    </p>
+                </div>
+            </div>
+
+            <div class="filter-panel">
+                <div class="filter-grid" style="grid-template-columns: 1.2fr 1.4fr 0.9fr auto;">
+                    <div class="field-group">
+                        <label>Müşteriye Göre Filtrele (MUSTERILER)</label>
+                        <select id="ticketCustomerSelect" class="select" onchange="App.searchTickets()">
+                            <option value="">Tüm Müşteriler</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label>E-Posta, Telefon, İşlem No (TXN) veya Bilet ID</label>
+                        <input type="text" id="ticketSearchInput" class="input" placeholder="Örn: ahmet.yilmaz@email.com veya TXN-2024-00001" oninput="App.searchTickets()" />
+                    </div>
+                    <div class="field-group">
+                        <label>Bilet Durumu</label>
+                        <select id="ticketStatusSelect" class="select" onchange="App.searchTickets()">
+                            <option value="">Tümü (Aktif / İptal / İade)</option>
+                            <option value="Aktif">Aktif</option>
+                            <option value="Iptal">İptal Edilenler</option>
+                            <option value="Iade">İade Edilenler</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="App.searchTickets()">🔍 Sorgula</button>
+                </div>
+            </div>
+
+            <div id="ticketsResultContainer"></div>
+        </section>
+    </main>
+
+    <!-- MODAL 1: FİLM DETAY & SEANS SEÇİMİ -->
+    <div class="modal-backdrop" id="filmModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="filmModalTitle" style="font-size:1.3rem; font-weight:800;">Film Detayı</h3>
+                <button class="close-btn" onclick="App.closeModal('filmModal')">✕</button>
+            </div>
+            <div id="filmModalBody"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: İNTERAKTİF SALON KOLTUK HARİTASI & BİLET SATIN ALMA -->
+    <div class="modal-backdrop" id="bookingModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div>
+                    <h3 id="bookingModalTitle" style="font-size:1.25rem; font-weight:800;">Koltuk Seçimi</h3>
+                    <div id="bookingModalSub" style="font-size:0.85rem; color:var(--text-secondary); margin-top:0.15rem;"></div>
+                </div>
+                <button class="close-btn" onclick="App.closeModal('bookingModal')">✕</button>
+            </div>
+            <div id="bookingModalBody"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: KESİLEN DİJİTAL BİLETLER (RECEIPT) -->
+    <div class="modal-backdrop" id="receiptModal">
+        <div class="modal-box modal-md">
+            <div class="modal-header">
+                <h3 style="font-size:1.25rem; font-weight:800; color:var(--emerald);">🎉 İşlem Başarıyla Tamamlandı!</h3>
+                <button class="close-btn" onclick="App.closeModal('receiptModal')">✕</button>
+            </div>
+            <div id="receiptModalBody"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: VERİTABANI BAĞLANTI & TABLO DURUMU -->
+    <div class="modal-backdrop" id="dbModal">
+        <div class="modal-box modal-md">
+            <div class="modal-header">
+                <h3 style="font-size:1.2rem; font-weight:800;">🗄️ MS SQL Server (SinemaDB) Bağlantı Durumu</h3>
+                <button class="close-btn" onclick="App.closeModal('dbModal')">✕</button>
+            </div>
+            <div id="dbModalBody"></div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/js/posters.js?v=20261207d"></script>
+    <script src="/js/app.js?v=20261207d"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Paneli — Sinemasyon</title>
+    <link rel="icon" type="image/svg+xml" href="/images/logo.svg" />
+    <link rel="stylesheet" href="/css/styles.css?v=20261207" />
+</head>
+<body>
+    <!-- ÜST BAR -->
+    <header class="navbar">
+        <div style="display:flex; align-items:center; gap:1rem;">
+            <a href="/admin" class="brand">
+                <img src="/images/logo.svg" alt="Sinemasyon" width="42" height="42" style="border-radius:11px; box-shadow:0 6px 20px rgba(245,158,11,0.28);" />
+                <div>SİNEMASYON <span class="accent">ADMIN</span></div>
+            </a>
+            <span class="badge badge-gold">SinemaDB Yönetim Merkezi</span>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+            <span class="db-pill" id="adminDbPill" onclick="AdminApp.switchSection('veritabani')">
+                <span class="status-dot" id="adminDbDot"></span>
+                <span id="adminDbText">SQL Kontrol Ediliyor...</span>
+            </span>
+            <button class="btn btn-ghost btn-sm" onclick="AdminApp.reloadAll()">🔄 Canlı Veriyi Yenile</button>
+            <a href="/" class="btn btn-primary btn-sm">🎬 Müşteri & Gişe Ekranına Dön</a>
+        </div>
+    </header>
+
+    <div class="admin-shell">
+        <!-- SOL MENÜ (TÜM 15 SQL TABLOSUNU KAPSAR) -->
+        <aside class="admin-sidebar">
+            <button class="admin-nav-item active" data-sec="dashboard" onclick="AdminApp.switchSection('dashboard')">
+                <span>📊 Genel Bakış & Analitik</span>
+            </button>
+            <button class="admin-nav-item" data-sec="filmler" onclick="AdminApp.switchSection('filmler')">
+                <span>🎞️ Filmler & Kadro</span>
+                <span class="badge badge-muted" id="cnt-filmler">0</span>
+            </button>
+            <button class="admin-nav-item" data-sec="seanslar" onclick="AdminApp.switchSection('seanslar')">
+                <span>🕒 Seans Planlama</span>
+                <span class="badge badge-muted" id="cnt-seanslar">0</span>
+            </button>
+            <button class="admin-nav-item" data-sec="fiyatlar" onclick="AdminApp.switchSection('fiyatlar')">
+                <span>🏷️ Fiyatlar & Çarşamba</span>
+                <span class="badge badge-emerald" id="cnt-fiyatlar">0</span>
+            </button>
+            <button class="admin-nav-item" data-sec="sinemalar" onclick="AdminApp.switchSection('sinemalar')">
+                <span>🏢 Sinema, Salon & Koltuk</span>
+                <span class="badge badge-muted" id="cnt-salonlar">0</span>
+            </button>
+            <button class="admin-nav-item" data-sec="biletler" onclick="AdminApp.switchSection('biletler')">
+                <span>🎟️ Biletler & Ödemeler</span>
+                <span class="badge badge-gold" id="cnt-biletler">0</span>
+            </button>
+            <button class="admin-nav-item" data-sec="musteriler" onclick="AdminApp.switchSection('musteriler')">
+                <span>👥 Müşteriler</span>
+                <span class="badge badge-muted" id="cnt-musteriler">0</span>
+            </button>
+            <button class="admin-nav-item" data-sec="katalog" onclick="AdminApp.switchSection('katalog')">
+                <span>🎭 Tür, Oyuncu & Yönetmen</span>
+            </button>
+            <button class="admin-nav-item" data-sec="veritabani" onclick="AdminApp.switchSection('veritabani')">
+                <span>🗄️ SQL Server & Tablolar</span>
+            </button>
+        </aside>
+
+        <!-- ANA İÇERİK ALANI -->
+        <main class="admin-main" id="adminMainContent">
+            <div class="panel-card" style="text-align:center; padding:3rem;">Veriler yükleniyor...</div>
+        </main>
+    </div>
+
+    <!-- GENEL DÜZENLEME MODALI -->
+    <div class="modal-backdrop" id="adminModal">
+        <div class="modal-box" id="adminModalBox">
+            <div class="modal-header">
+                <h3 id="adminModalTitle" style="font-size:1.2rem; font-weight:800;">Kayıt Düzenle</h3>
+                <button class="close-btn" onclick="AdminApp.closeModal()">✕</button>
+            </div>
+            <div id="adminModalBody"></div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/js/posters.js"></script>
+    <script src="/js/admin.js"></script>
+</body>
+</html>
